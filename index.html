@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Işık Kirliliği ve Akıllı Trafik Sistemleri — 5E Açıklama Animasyonu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #060b19;
+      color: #f8fafc;
+      overflow-x: hidden;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .pulse-ring {
+      animation: pulseGlow 2s infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+      50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-2 sm:p-4 md:p-6">
+
+  <!-- Üst Bilgi Çubuğu (Header) -->
+  <header class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 pb-3">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 font-bold text-lg">
+        5E
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            3. Basamak: Açıklama
+          </span>
+          <span class="text-xs text-slate-400 hidden sm:inline">6. Sınıf Fen Bilimleri &amp; Robotik Kodlama</span>
+        </div>
+        <h1 class="text-base sm:text-xl font-bold text-slate-100 tracking-tight mt-0.5">
+          Işık Kirliliği ve Enerji İsrafı
+        </h1>
+      </div>
+    </div>
+
+    <!-- Üst Sağ Kontrol Butonları -->
+    <div class="flex items-center gap-2">
+      <button id="btnVoice" onclick="toggleVoice()" title="Türkçe Sesli Anlatımı Aç/Kapat"
+        class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium glass-panel hover:bg-slate-800 transition flex items-center gap-1.5 text-slate-300">
+        <span id="voiceIcon">🔇</span>
+        <span class="hidden sm:inline" id="voiceLabel">Sesli Anlatım: Kapalı</span>
+      </button>
+      <button id="btnAuto" onclick="toggleAutoPlay()" title="Otomatik Sahne Geçişi"
+        class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-600/40 transition flex items-center gap-1.5">
+        <span id="autoIcon">🔄</span>
+        <span class="hidden sm:inline" id="autoLabel">Otomatik Geçiş: Açık</span>
+      </button>
+      <button onclick="toggleFullscreen()" title="Tam Ekran Yap"
+        class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium glass-panel hover:bg-slate-800 transition text-slate-200">
+        ⛶ <span class="hidden md:inline">Tam Ekran</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Ana Video / Animasyon Sahnesi -->
+  <main class="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-center">
+    <div id="playerContainer" class="relative w-full aspect-video max-h-[68vh] rounded-2xl overflow-hidden border border-slate-700/70 shadow-2xl bg-slate-950">
+      
+      <!-- HTML5 Animasyon Tuvali -->
+      <canvas id="stageCanvas"></canvas>
+
+      <!-- Sağ Üst Sahne Rozeti -->
+      <div class="absolute top-3 left-3 sm:top-4 sm:left-4 flex items-center gap-2 pointer-events-none">
+        <span id="sceneBadge" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-slate-900/85 text-amber-400 border border-amber-400/30 shadow-md">
+          SAHNE 1 / 3
+        </span>
+        <span id="sceneTitleBadge" class="px-3 py-1 rounded-full text-xs sm:text-sm font-semibold bg-slate-900/85 text-slate-100 border border-slate-700 shadow-md">
+          Işık Kirliliği Nedir?
+        </span>
+      </div>
+
+      <!-- Sahne Etkileşim Araçları (Sadece ilgili sahnelerde görünür) -->
+      <div id="sceneInteractiveOverlay" class="absolute top-3 right-3 sm:top-4 sm:right-4 flex flex-wrap gap-2 z-10">
+        <!-- Sahne 1 için Aydınlatma Karşılaştırma Butonu -->
+        <button id="btnToggleShield" onclick="toggleShieldedLights()" class="hidden px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg transition cursor-pointer">
+          💡 Korumalı Aydınlatmayı Dene
+        </button>
+
+        <!-- Sahne 2 için Sahil Işıkları Kısma Butonu -->
+        <button id="btnDimCoast" onclick="toggleCoastalLights()" class="hidden px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 shadow-lg transition cursor-pointer">
+          🐢 Sahil Işıklarını Kıs
+        </button>
+      </div>
+
+      <!-- Alt Altyazı / Anlatım Bandı -->
+      <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-slate-950 via-slate-950/90 to-transparent pt-8 pb-3 px-4 sm:px-8 pointer-events-none">
+        <div class="max-w-4xl mx-auto text-center">
+          <p id="subtitleText" class="text-sm sm:text-base md:text-lg font-medium text-slate-100 leading-relaxed drop-shadow">
+            Yükleniyor...
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Video Oynatıcı Kontrolleri ve Zaman Çizelgesi -->
+    <div class="mt-3 glass-panel rounded-2xl p-3 sm:p-4 shadow-xl">
+      <!-- Sahne İlerleme Çubuğu -->
+      <div class="flex items-center gap-3 mb-3">
+        <span id="timeElapsed" class="text-xs font-mono text-slate-400 w-10 text-right">00:00</span>
+        <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden cursor-pointer relative" onclick="seekScene(event)">
+          <div id="progressBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full transition-all duration-100" style="width: 0%;"></div>
+        </div>
+        <span id="timeTotal" class="text-xs font-mono text-slate-400 w-10">00:22</span>
+      </div>
+
+      <!-- Oynatma Düğmeleri ve Sahne Sekmeleri -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Sol: Oynat / Duraklat / İleri / Geri -->
+        <div class="flex items-center gap-2">
+          <button onclick="prevScene()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition" title="Önceki Sahne">
+            ⏮
+          </button>
+          <button id="btnPlayPause" onclick="togglePlayPause()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition flex items-center gap-1.5 shadow">
+            <span id="playIcon">⏸</span>
+            <span id="playLabel">Duraklat</span>
+          </button>
+          <button onclick="nextScene()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition" title="Sonraki Sahne">
+            ⏭
+          </button>
+        </div>
+
+        <!-- Sağ: Doğrudan Sahne Seçim Butonları -->
+        <div class="flex flex-wrap items-center gap-1.5" id="sceneTabs">
+          <button onclick="goToScene(0)" class="scene-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">1. Işık Kirliliği</button>
+          <button onclick="goToScene(1)" class="scene-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">2. Doğanın Dengesi</button>
+          <button onclick="goToScene(2)" class="scene-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">3. Gece Trafiği ve İsraf</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. SAHNE VERİLERİ VE TÜRKÇE ALTYAZILAR (İLK 3 SAHNE)
+    // =========================================================================
+    const scenes = [
+      {
+        title: "Işık Kirliliği ve Gökyüzü Parlaması",
+        duration: 22,
+        subtitles: [
+          { at: 0, text: "Işık kirliliği; ışığın yanlış yerde, yanlış miktarda, yanlış yönde ve yanlış zamanda kullanılmasıdır." },
+          { at: 7, text: "Yukarı doğru yayılan korumasız sokak lambaları atmosferde dağılarak 'gökyüzü parlaması' oluşturur." },
+          { at: 14, text: "Bu yapay ışık kubbesi gece gökyüzündeki binlerce yıldızı görünmez kılar. Korumalı armatürlerle bunu önleyebiliriz!" }
+        ]
+      },
+      {
+        title: "Doğanın Gece Dengesi ve Caretta Caretta",
+        duration: 22,
+        subtitles: [
+          { at: 0, text: "Yapay ışıklar yalnızca gökyüzünü kapatmakla kalmaz, canlıların biyolojik saatini ve yön bulma duyusunu da bozar." },
+          { at: 7, text: "Solda göçmen kuşlar yüksek binaların ışıklarına kapılıp rotalarından saparken; sağda Caretta caretta yavruları denize ulaşamıyor." },
+          { at: 15, text: "Sahil yollarındaki gereksiz ışıklar kısıldığında Caretta caretta yavruları Ay ışığını takip ederek güvenle denize ulaşabilir." }
+        ]
+      },
+      {
+        title: "Sayılarla Gece Trafiği ve Enerji İsrafı",
+        duration: 25,
+        subtitles: [
+          { at: 0, text: "Saat gece 03.00... Yolda tek bir araç bile yok ancak 4 yönlü kavşaktaki trafik ışıkları sabaha kadar yanmaya devam ediyor." },
+          { at: 8, text: "Gece 6 saatte 0,6 kWh, 1 ayda 18 kWh ve 1 yılda tek kavşakta 219 kWh elektrik enerjisi boşa harcanıyor." },
+          { at: 16, text: "20 kavşakta yılda 4.380 kWh israf oluşuyor! Peki hem trafik güvenliğini koruyup hem bu enerji israfını nasıl önleyebiliriz?" }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. UYGULAMA DURUMU (STATE) VE SES SENTEZLEYİCİ
+    // =========================================================================
+    let currentScene = 0;
+    let sceneTime = 0;
+    let isPlaying = true;
+    let autoAdvance = true;
+    let voiceEnabled = false;
+    let isSpeaking = false;
+    let speechSafetyTimer = null;
+    let lastSpokenIndex = -1;
+    let lastTimestamp = null;
+
+    // Etkileşimli Sahne Değişkenleri
+    let shieldedLights = false; // Sahne 1
+    let coastalLightsDimmed = false; // Sahne 2
+
+    // Yıldızlar ve Parçacıklar (Sabit üretilmiş koordinatlar)
+    const stars = Array.from({ length: 95 }, (_, i) => ({
+      x: ((i * 73) % 100) / 100,
+      y: ((i * 41) % 62) / 100,
+      r: (i % 3 === 0) ? 1.8 : 1.0,
+      twinkle: i * 0.7
+    }));
+
+    // Web Audio API ile yumuşak geçiş sesi
+    let audioCtx = null;
+    function playChime(freq = 520) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.25, audioCtx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.26);
+      } catch (e) {}
+    }
+
+    // Türkçe Sesli Anlatım (Web Speech API — Fonetik Telaffuz Düzeltmeli)
+    function formatSpeechText(rawText) {
+      return rawText
+        .replace(/caretta\s+caretta/gi, 'karetta karetta')
+        .replace(/kWh/gi, 'kilovat saat')
+        .replace(/0,6/g, 'sıfır virgül altı');
+    }
+
+    function speakTurkish(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        clearTimeout(speechSafetyTimer);
+        const utter = new SpeechSynthesisUtterance(formatSpeechText(text));
+        utter.lang = 'tr-TR';
+        utter.rate = 0.96;
+        utter.onstart = () => {
+          isSpeaking = true;
+        };
+        utter.onend = () => {
+          isSpeaking = false;
+          clearTimeout(speechSafetyTimer);
+        };
+        utter.onerror = () => {
+          isSpeaking = false;
+          clearTimeout(speechSafetyTimer);
+        };
+        isSpeaking = true;
+        // Tarayıcı onend olayını kaçırırsa kilidi açmak için güvenlik zamanlayıcısı
+        speechSafetyTimer = setTimeout(() => {
+          isSpeaking = false;
+        }, Math.max(4000, text.length * 95));
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        isSpeaking = false;
+      }
+    }
+
+    // =========================================================================
+    // 3. CANVAS BOYUTLANDIRMA VE KONTROL FONKSİYONLARI
+    // =========================================================================
+    const canvas = document.getElementById('stageCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function updateSceneUI() {
+      const s = scenes[currentScene];
+      document.getElementById('sceneBadge').textContent = `SAHNE ${currentScene + 1} / ${scenes.length}`;
+      document.getElementById('sceneTitleBadge').textContent = s.title;
+      document.getElementById('timeTotal').textContent = formatTime(s.duration);
+
+      // Sahne sekmelerini vurgula
+      const tabs = document.querySelectorAll('.scene-tab');
+      tabs.forEach((tab, idx) => {
+        if (idx === currentScene) {
+          tab.className = 'scene-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 shadow transition';
+        } else {
+          tab.className = 'scene-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition';
+        }
+      });
+
+      // Sahneye özel etkileşim butonlarını göster/gizle
+      document.getElementById('btnToggleShield').classList.toggle('hidden', currentScene !== 0);
+      document.getElementById('btnDimCoast').classList.toggle('hidden', currentScene !== 1);
+    }
+
+    function goToScene(index) {
+      currentScene = (index + scenes.length) % scenes.length;
+      sceneTime = 0;
+      lastSpokenIndex = -1;
+      isSpeaking = false;
+      clearTimeout(speechSafetyTimer);
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (currentScene === 0) shieldedLights = false;
+      if (currentScene === 1) coastalLightsDimmed = false;
+      updateShieldButton();
+      updateCoastButton();
+      updateSceneUI();
+      playChime(440 + currentScene * 45);
+    }
+
+    function nextScene() {
+      goToScene(currentScene + 1);
+    }
+
+    function prevScene() {
+      goToScene(currentScene - 1);
+    }
+
+    function togglePlayPause() {
+      isPlaying = !isPlaying;
+      document.getElementById('playIcon').textContent = isPlaying ? '⏸' : '▶';
+      document.getElementById('playLabel').textContent = isPlaying ? 'Duraklat' : 'Oynat';
+      if (!isPlaying) {
+        isSpeaking = false;
+        clearTimeout(speechSafetyTimer);
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      }
+    }
+
+    function toggleAutoPlay() {
+      autoAdvance = !autoAdvance;
+      document.getElementById('autoIcon').textContent = autoAdvance ? '🔄' : '⏹';
+      document.getElementById('autoLabel').textContent = autoAdvance ? 'Otomatik Geçiş: Açık' : 'Otomatik Geçiş: Kapalı';
+    }
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      document.getElementById('voiceIcon').textContent = voiceEnabled ? '🔊' : '🔇';
+      document.getElementById('voiceLabel').textContent = voiceEnabled ? 'Sesli Anlatım: Açık' : 'Sesli Anlatım: Kapalı';
+      if (voiceEnabled) {
+        lastSpokenIndex = -1;
+      } else {
+        isSpeaking = false;
+        clearTimeout(speechSafetyTimer);
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      }
+    }
+
+    function toggleFullscreen() {
+      const container = document.getElementById('playerContainer');
+      if (!document.fullscreenElement) {
+        container.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function seekScene(event) {
+      const rect = event.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+      sceneTime = ratio * scenes[currentScene].duration;
+      lastSpokenIndex = -1;
+      isSpeaking = false;
+      clearTimeout(speechSafetyTimer);
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function formatTime(sec) {
+      const s = Math.floor(sec);
+      return `00:${s < 10 ? '0' + s : s}`;
+    }
+
+    // Sahne 1 Etkileşim
+    function toggleShieldedLights() {
+      shieldedLights = !shieldedLights;
+      updateShieldButton();
+      playChime(shieldedLights ? 660 : 420);
+    }
+    function updateShieldButton() {
+      const btn = document.getElementById('btnToggleShield');
+      btn.textContent = shieldedLights ? '⚠️ Korumasız Aydınlatmaya Dön' : '💡 Korumalı Aydınlatmayı Dene';
+    }
+
+    // Sahne 2 Etkileşim
+    function toggleCoastalLights() {
+      coastalLightsDimmed = !coastalLightsDimmed;
+      updateCoastButton();
+      playChime(coastalLightsDimmed ? 640 : 420);
+    }
+    function updateCoastButton() {
+      const btn = document.getElementById('btnDimCoast');
+      btn.textContent = coastalLightsDimmed ? '💡 Sahil Işıklarını Aç' : '🐢 Sahil Işıklarını Kıs';
+    }
+
+    // =========================================================================
+    // 4. ÇİZİM YARDIMCILARI VE SAHNE RENDER FONKSİYONLARI
+    // =========================================================================
+    function drawRoundedRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    // Metni belirtilen maksimum genişliğe göre otomatik satırlara böler
+    function drawWrappedText(text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' ');
+      let line = '';
+      let currentY = y;
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line ? line + ' ' + words[n] : words[n];
+        const testWidth = ctx.measureText(testLine).width;
+        if (testWidth > maxWidth && line) {
+          ctx.fillText(line, x, currentY);
+          line = words[n];
+          currentY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      if (line) {
+        ctx.fillText(line, x, currentY);
+        currentY += lineHeight;
+      }
+      return currentY;
+    }
+
+    function drawStars(w, h, visibility, time) {
+      stars.forEach((st) => {
+        const alpha = visibility * (0.45 + 0.55 * Math.sin(time * 2.5 + st.twinkle));
+        if (alpha <= 0.02) return;
+        ctx.fillStyle = `rgba(248, 250, 252, ${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // --- SAHNE 1: IŞIK KİRLİLİĞİ NEDİR? ---
+    function renderScene1(w, h, t) {
+      // Otomatik demo geçişi (15. saniyeden sonra kullanıcı basmadıysa korumalı moda geç)
+      const activeShield = shieldedLights || (t > 15 && t < 21.5);
+
+      // Gökyüzü Gradyanı
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.78);
+      if (activeShield) {
+        skyGrad.addColorStop(0, '#04091a');
+        skyGrad.addColorStop(1, '#0f1e3d');
+      } else {
+        skyGrad.addColorStop(0, '#17182c');
+        skyGrad.addColorStop(0.55, '#432818');
+        skyGrad.addColorStop(1, '#9a4e1c');
+      }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Yıldızlar
+      drawStars(w, h, activeShield ? 0.95 : 0.14, t);
+
+      // Gökyüzü Parlaması Kubbesi (Skyglow)
+      if (!activeShield) {
+        const glow = ctx.createRadialGradient(w * 0.5, h * 0.75, 20, w * 0.5, h * 0.65, w * 0.52);
+        glow.addColorStop(0, 'rgba(251, 146, 60, 0.55)');
+        glow.addColorStop(0.6, 'rgba(245, 158, 11, 0.22)');
+        glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Şehir Silüeti
+      const groundY = h * 0.76;
+      const buildings = [
+        { x: 0.05, bw: 0.08, bh: 0.24 },
+        { x: 0.15, bw: 0.10, bh: 0.34 },
+        { x: 0.28, bw: 0.07, bh: 0.21 },
+        { x: 0.38, bw: 0.11, bh: 0.38 },
+        { x: 0.52, bw: 0.09, bh: 0.29 },
+        { x: 0.64, bw: 0.12, bh: 0.35 },
+        { x: 0.79, bw: 0.08, bh: 0.25 },
+        { x: 0.89, bw: 0.07, bh: 0.20 }
+      ];
+      buildings.forEach((b, i) => {
+        const bx = b.x * w;
+        const bw = b.bw * w;
+        const bh = b.bh * h;
+        ctx.fillStyle = '#0b1120';
+        ctx.fillRect(bx, groundY - bh, bw, bh);
+        // Pencereler
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(253, 224, 71, 0.45)' : 'rgba(148, 163, 184, 0.25)';
+        for (let wy = groundY - bh + 12; wy < groundY - 14; wy += 16) {
+          for (let wx = bx + 8; wx < bx + bw - 10; wx += 14) {
+            ctx.fillRect(wx, wy, 6, 8);
+          }
+        }
+      });
+
+      // Zemin
+      ctx.fillStyle = '#070d19';
+      ctx.fillRect(0, groundY, w, h - groundY);
+
+      // Sokak Lambaları ve Işık Hüzmeleri
+      const lamps = [0.22, 0.50, 0.78];
+      lamps.forEach((lxRatio) => {
+        const lx = lxRatio * w;
+        const topY = groundY - h * 0.13;
+
+        // Direk
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(lx, groundY);
+        ctx.lineTo(lx, topY);
+        ctx.stroke();
+
+        // Işık Konisi
+        if (activeShield) {
+          // Sadece aşağı yönlü korumalı ışık
+          const cone = ctx.createLinearGradient(lx, topY, lx, groundY);
+          cone.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+          cone.addColorStop(1, 'rgba(253, 224, 71, 0.03)');
+          ctx.fillStyle = cone;
+          ctx.beginPath();
+          ctx.moveTo(lx - 6, topY);
+          ctx.lineTo(lx + 6, topY);
+          ctx.lineTo(lx + 55, groundY);
+          ctx.lineTo(lx - 55, groundY);
+          ctx.closePath();
+          ctx.fill();
+
+          // Şapka (Korumalı armatür)
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(lx - 12, topY - 4, 24, 6);
+        } else {
+          // Hem yukarı hem aşağı saçılan ışık
+          const radial = ctx.createRadialGradient(lx, topY, 3, lx, topY, h * 0.24);
+          radial.addColorStop(0, 'rgba(251, 191, 36, 0.75)');
+          radial.addColorStop(0.5, 'rgba(245, 158, 11, 0.22)');
+          radial.addColorStop(1, 'rgba(245, 158, 11, 0)');
+          ctx.fillStyle = radial;
+          ctx.beginPath();
+          ctx.arc(lx, topY, h * 0.24, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Ampul noktası
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(lx, topY + 2, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Bilgi Kartı (Sol Üst Altı — Satır Kaydırmalı ve Taşma Korumalı)
+      const isCompact = w < 640;
+      const cardX = w * 0.035;
+      const cardY = isCompact ? 54 : 62;
+      const cardW = isCompact ? Math.min(w * 0.93, 380) : Math.min(430, w * 0.48);
+      const padX = 14;
+      const innerW = cardW - padX * 2;
+      const titleFont = isCompact ? 'bold 12px Inter, sans-serif' : 'bold 13.5px Inter, sans-serif';
+      const bodyFont = isCompact ? '11px Inter, sans-serif' : '12px Inter, sans-serif';
+      const lineH = isCompact ? 15 : 17;
+
+      // Kart yüksekliğini önceden hesapla
+      ctx.font = titleFont;
+      const titleText = activeShield ? '✓ KORUMALI AYDINLATMA (Yıldızlar Görünür)' : '⚠ YANLIŞ AYDINLATMA (Gökyüzü Parlaması)';
+      const titleLines = Math.ceil(ctx.measureText(titleText).width / innerW);
+      const cardH = (titleLines * (lineH + 2)) + (lineH * 4) + 22;
+
+      drawRoundedRect(cardX, cardY, cardW, cardH, 12);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = activeShield ? 'rgba(16, 185, 129, 0.55)' : 'rgba(245, 158, 11, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = activeShield ? '#34d399' : '#fbbf24';
+      ctx.font = titleFont;
+      let nextY = drawWrappedText(titleText, cardX + padX, cardY + 22, innerW, lineH + 2);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = bodyFont;
+      nextY = drawWrappedText('• Yanlış yer, yanlış miktar, yanlış yön ve yanlış zaman', cardX + padX, nextY + 2, innerW, lineH);
+      drawWrappedText(
+        activeShield ? '• Işık yalnızca ihtiyaca ve zemine yönlendirilir.' : '• Yukarı kaçan ışık atmosferde dağılıp yıldızları örter.',
+        cardX + padX,
+        nextY + 2,
+        innerW,
+        lineH
+      );
+    }
+
+    // --- SAHNE 2: DOĞANIN GECE DENGESİ ---
+    function renderScene2(w, h, t) {
+      const dimMode = coastalLightsDimmed || (t > 15 && t < 21.5);
+      const halfW = w * 0.5;
+
+      // SOL PANEL: GÖÇMEN KUŞLAR
+      ctx.fillStyle = '#091124';
+      ctx.fillRect(0, 0, halfW - 2, h);
+      drawStars(halfW, h, 0.6, t);
+
+      // Parlak Gökdelen
+      const bX = halfW * 0.42;
+      const bW = halfW * 0.24;
+      const bY = h * 0.25;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(bX, bY, bW, h * 0.55);
+
+      const towerGlow = ctx.createRadialGradient(bX + bW / 2, bY + 30, 10, bX + bW / 2, bY + 30, halfW * 0.42);
+      towerGlow.addColorStop(0, 'rgba(250, 204, 21, 0.45)');
+      towerGlow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = towerGlow;
+      ctx.fillRect(0, 0, halfW, h);
+
+      // Daire Çizen Şaşkın Kuşlar
+      for (let i = 0; i < 6; i++) {
+        const angle = t * 1.8 + i * 1.05;
+        const bx = bX + bW / 2 + Math.cos(angle) * (55 + i * 8);
+        const by = bY + 40 + Math.sin(angle) * 26;
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(bx - 6, by + 2);
+        ctx.quadraticCurveTo(bx - 3, by - 4, bx, by);
+        ctx.quadraticCurveTo(bx + 3, by - 4, bx + 6, by + 2);
+        ctx.stroke();
+      }
+
+      const isCompact2 = w < 640;
+      const panelPad = isCompact2 ? 12 : 20;
+      const panelTopY = isCompact2 ? 56 : 64;
+      const pTitleFont = isCompact2 ? 'bold 12px Inter, sans-serif' : 'bold 13.5px Inter, sans-serif';
+      const pBodyFont = isCompact2 ? '10.5px Inter, sans-serif' : '12px Inter, sans-serif';
+      const pLineH = isCompact2 ? 14 : 16;
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = pTitleFont;
+      const leftNextY = drawWrappedText('1. Göçmen Kuşların Pusulası Şaşar', panelPad, panelTopY, halfW - panelPad * 2, pLineH + 2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = pBodyFont;
+      drawWrappedText('Şehir ışıkları kuşların yıldızlarla yön bulmasını engeller.', panelPad, leftNextY + 2, halfW - panelPad * 2, pLineH);
+
+      // SAĞ PANEL: CARETTA CARETTA YAVRULARI
+      ctx.fillStyle = '#071326';
+      ctx.fillRect(halfW + 2, 0, halfW - 2, h);
+
+      // Deniz (Sol tarafı sağ panelin)
+      const seaW = halfW * 0.42;
+      ctx.fillStyle = '#0c4a6e';
+      ctx.fillRect(halfW + 2, h * 0.28, seaW, h * 0.55);
+
+      // Ay ve Deniz Yansıması
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(halfW + seaW * 0.45, h * 0.16, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Kumsal
+      ctx.fillStyle = '#786246';
+      ctx.fillRect(halfW + seaW, h * 0.28, halfW - seaW, h * 0.55);
+
+      // Sahil Yolu Lambaları (Sağ kenarda)
+      const roadX = w - 38;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(roadX - 15, h * 0.28, 53, h * 0.55);
+
+      if (!dimMode) {
+        const roadGlow = ctx.createRadialGradient(roadX, h * 0.45, 5, roadX, h * 0.45, halfW * 0.55);
+        roadGlow.addColorStop(0, 'rgba(251, 146, 60, 0.7)');
+        roadGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = roadGlow;
+        ctx.fillRect(halfW, h * 0.22, halfW, h * 0.6);
+      }
+
+      // Yavru Kaplumbağalar (dimMode açıksa denize, değilse kara yoluna gider)
+      const cycle = (t % 7) / 7;
+      for (let k = 0; k < 3; k++) {
+        const startX = halfW + seaW + 48;
+        const targetX = dimMode ? (halfW + seaW - 24) : (roadX - 28);
+        const tx = startX + (targetX - startX) * cycle;
+        const ty = h * (0.42 + k * 0.12);
+
+        // Kabuk
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.ellipse(tx, ty, 10, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Kafa
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.arc(dimMode ? tx - 11 : tx + 11, ty, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = dimMode ? '#34d399' : '#fb923c';
+      ctx.font = pTitleFont;
+      const rightNextY = drawWrappedText(
+        dimMode ? '2. Sahil Işıkları Kısıldı: Denize Ulaşıyorlar!' : '2. Caretta Caretta Yavruları Tehlikede',
+        halfW + panelPad,
+        panelTopY,
+        halfW - panelPad * 2,
+        pLineH + 2
+      );
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = pBodyFont;
+      drawWrappedText(
+        dimMode ? 'Yavrular doğal Ay ışığını takip ederek suya yöneliyor.' : 'Parlak yol ışıkları yavruları deniz yerine yola çekiyor.',
+        halfW + panelPad,
+        rightNextY + 2,
+        halfW - panelPad * 2,
+        pLineH
+      );
+
+      // Orta Ayırıcı Çizgi
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(halfW - 1, 0, 3, h);
+    }
+
+    // --- SAHNE 3: BOŞ KAVŞAK VE ENERJİ İSRAFI ---
+    function renderScene3(w, h, t) {
+      ctx.fillStyle = '#070d1c';
+      ctx.fillRect(0, 0, w, h);
+
+      const cx = w * 0.34;
+      const cy = h * 0.48;
+      const roadW = Math.min(110, w * 0.14);
+
+      // Asfalt Yollar (4 Yönlü Kavşak)
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(cx - roadW / 2, h * 0.12, roadW, h * 0.72);
+      ctx.fillRect(w * 0.05, cy - roadW / 2, w * 0.58, roadW);
+
+      // Yol Şerit Çizgileri
+      ctx.strokeStyle = '#94a3b8';
+      ctx.setLineDash([12, 10]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, h * 0.14);
+      ctx.lineTo(cx, h * 0.82);
+      ctx.moveTo(w * 0.06, cy);
+      ctx.lineTo(w * 0.62, cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Sürekli Boşa Yanan Trafik Işıkları (Döngü)
+      const phase = Math.floor(t * 1.2) % 2; // 0: Dikey Yeşil - Yatay Kırmızı, 1: Tersi
+      const lights = [
+        { x: cx - roadW * 0.65, y: cy - roadW * 0.65, green: phase === 0 },
+        { x: cx + roadW * 0.65, y: cy + roadW * 0.65, green: phase === 0 },
+        { x: cx + roadW * 0.65, y: cy - roadW * 0.65, green: phase === 1 },
+        { x: cx - roadW * 0.65, y: cy + roadW * 0.65, green: phase === 1 }
+      ];
+
+      lights.forEach((l) => {
+        // Işık Halesi
+        const glow = ctx.createRadialGradient(l.x, l.y, 2, l.x, l.y, 34);
+        glow.addColorStop(0, l.green ? 'rgba(34, 197, 94, 0.7)' : 'rgba(239, 68, 68, 0.7)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(l.x, l.y, 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lamba Gövdesi ve Aktif Işık
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(l.x - 6, l.y - 6, 12, 12);
+        ctx.fillStyle = l.green ? '#22c55e' : '#ef4444';
+        ctx.beginPath();
+        ctx.arc(l.x, l.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Saat ve "Araç Yok" Etiketi
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 13px monospace';
+      ctx.fillText('🕒 03:00 — ARAÇ YOK', w * 0.06, h * 0.11);
+
+      // Sağ Taraf: Animasyonlu Enerji İsrafı Sayaç Paneli (Taşma Korumalı)
+      const isCompact3 = w < 680;
+      const panelX = isCompact3 ? w * 0.56 : w * 0.62;
+      const panelW = w - panelX - w * 0.03;
+      const panelY = isCompact3 ? 54 : 62;
+      const panelH = h - panelY - (isCompact3 ? 74 : 84);
+      const pInnerW = panelW - 28;
+
+      drawRoundedRect(panelX, panelY, panelW, panelH, 16);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const progress = Math.min(1, t / 17);
+      const monthly1 = Math.round(18 * progress);
+      const yearly1 = Math.round(219 * progress);
+      const yearly20 = Math.round(4380 * progress);
+
+      ctx.fillStyle = '#f87171';
+      ctx.font = isCompact3 ? 'bold 12.5px Inter, sans-serif' : 'bold 14.5px Inter, sans-serif';
+      let curY = drawWrappedText('⚡ BOŞA HARCANAN ENERJİ', panelX + 14, panelY + 24, pInnerW, 17);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = isCompact3 ? '11px Inter, sans-serif' : '12px Inter, sans-serif';
+      curY = drawWrappedText('• 1 Gece (6 Saat): 0,6 kWh', panelX + 14, curY + 6, pInnerW, 15);
+      curY = drawWrappedText(`• 1 Ay (30 Gece): ${monthly1} kWh`, panelX + 14, curY + 3, pInnerW, 15);
+
+      // 1 Kavşak Yıllık Kutu
+      const box1Y = curY + 6;
+      const box1H = isCompact3 ? 50 : 58;
+      drawRoundedRect(panelX + 12, box1Y, panelW - 24, box1H, 10);
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+      ctx.fill();
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = isCompact3 ? '10.5px Inter, sans-serif' : '11.5px Inter, sans-serif';
+      drawWrappedText('1 Kavşak (1 Yıl / 365 Gece):', panelX + 20, box1Y + 18, panelW - 40, 14);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = isCompact3 ? 'bold 15px Inter, sans-serif' : 'bold 18px Inter, sans-serif';
+      ctx.fillText(`${yearly1} kWh İsraf`, panelX + 20, box1Y + box1H - 10);
+
+      // 20 Kavşak Yıllık Kutu
+      const box2Y = box1Y + box1H + 8;
+      const box2H = Math.max(62, panelY + panelH - box2Y - 12);
+      drawRoundedRect(panelX + 12, box2Y, panelW - 24, box2H, 10);
+      ctx.fillStyle = 'rgba(127, 29, 29, 0.45)';
+      ctx.fill();
+      ctx.fillStyle = '#fecaca';
+      ctx.font = isCompact3 ? '10.5px Inter, sans-serif' : '11.5px Inter, sans-serif';
+      drawWrappedText('İlçedeki 20 Kavşak (1 Yıl):', panelX + 20, box2Y + 18, panelW - 40, 14);
+      ctx.fillStyle = '#f87171';
+      ctx.font = isCompact3 ? 'bold 16px Inter, sans-serif' : 'bold 20px Inter, sans-serif';
+      ctx.fillText(`${yearly20.toLocaleString('tr-TR')} kWh`, panelX + 20, box2Y + (isCompact3 ? 38 : 44));
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = isCompact3 ? '10px Inter, sans-serif' : '11px Inter, sans-serif';
+      drawWrappedText('≈ 2 Evin Yıllık Elektrik Tüketimi!', panelX + 20, box2Y + (isCompact3 ? 52 : 62), panelW - 40, 13);
+    }
+
+    // =========================================================================
+    // 5. ANA ANİMASYON DÖNGÜSÜ (60 FPS)
+    // =========================================================================
+    function animateLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = (timestamp - lastTimestamp) / 1000;
+      lastTimestamp = timestamp;
+
+      const s = scenes[currentScene];
+      const activelySpeaking = voiceEnabled && (isSpeaking || ('speechSynthesis' in window && window.speechSynthesis.speaking));
+
+      if (isPlaying) {
+        let nextTime = sceneTime + dt;
+
+        // Sesli anlatım aktifken cümle bitmeden sonraki altyazıya veya sonraki sahneye atlamayı önle
+        if (activelySpeaking) {
+          const nextSubAt = (lastSpokenIndex + 1 < s.subtitles.length)
+            ? s.subtitles[lastSpokenIndex + 1].at
+            : s.duration;
+          if (nextTime >= nextSubAt - 0.05) {
+            nextTime = Math.max(sceneTime, nextSubAt - 0.05);
+          }
+        }
+
+        sceneTime = nextTime;
+
+        if (sceneTime >= s.duration && !activelySpeaking) {
+          if (autoAdvance && currentScene < scenes.length - 1) {
+            nextScene();
+          } else if (autoAdvance && currentScene === scenes.length - 1) {
+            sceneTime = s.duration;
+            togglePlayPause();
+          } else {
+            sceneTime = 0;
+            lastSpokenIndex = -1;
+          }
+        }
+      }
+
+      // Altyazı ve Sesli Anlatım Senkronizasyonu
+      let activeSubIdx = 0;
+      for (let i = 0; i < s.subtitles.length; i++) {
+        if (sceneTime >= s.subtitles[i].at) {
+          activeSubIdx = i;
+        }
+      }
+      if (activeSubIdx !== lastSpokenIndex && !activelySpeaking) {
+        lastSpokenIndex = activeSubIdx;
+        const subText = s.subtitles[activeSubIdx].text;
+        document.getElementById('subtitleText').textContent = subText;
+        if (isPlaying) speakTurkish(subText);
+      }
+
+      // Zaman Çubuğu Güncelleme
+      const pct = Math.min(100, (sceneTime / s.duration) * 100);
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('timeElapsed').textContent = formatTime(sceneTime);
+
+      // Canvas Çizimi
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (currentScene === 0) renderScene1(w, h, sceneTime);
+      else if (currentScene === 1) renderScene2(w, h, sceneTime);
+      else if (currentScene === 2) renderScene3(w, h, sceneTime);
+
+      requestAnimationFrame(animateLoop);
+    }
+
+    // Sayfa yüklendiğinde başlat
+    window.onload = function () {
+      resizeCanvas();
+      updateSceneUI();
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
